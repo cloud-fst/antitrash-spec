@@ -1,0 +1,162 @@
+[
+  {
+    "id": "baymard-01-inline-validation",
+    "category": "baymard",
+    "risk_weight": 9,
+    "required_traits": ["has_write"],
+    "excluded_traits": ["is_read_only"],
+    "tags": ["form_guard", "core_flow", "hotspot_regression"],
+    "zone_hints": ["A3", "form", "drawer"],
+    "axes": {
+      "actor": "operator",
+      "action": "submit_invalid_form",
+      "chaos": "multiple_field_errors",
+      "guideline_ref": "Baymard Form UX: Inline Validation & Error Summary"
+    },
+    "precondition": "User fills a create or edit form with two invalid fields and clicks Submit.",
+    "trigger": "Client or server returns field-level validation failures.",
+    "expected_invariant": "Each invalid input displays an inline message tied via aria-describedby, focus moves to the first invalid field, and all valid field values remain intact.",
+    "common_trap": "Resetting the entire form or showing only a top banner without marking which fields failed.",
+    "gap_kind": "DEAD_END"
+  },
+  {
+    "id": "baymard-02-double-submit-guard",
+    "category": "baymard",
+    "risk_weight": 10,
+    "required_traits": ["has_write"],
+    "excluded_traits": ["is_read_only"],
+    "tags": ["form_guard", "conflict_409", "hotspot_regression"],
+    "zone_hints": ["A3", "form", "drawer", "toolbar"],
+    "axes": {
+      "actor": "operator",
+      "action": "rapid_double_click_submit",
+      "chaos": "double_submit_burst",
+      "guideline_ref": "Baymard Form UX: Idempotent Submit Protection"
+    },
+    "precondition": "Create or save mutation takes 900ms over a congested network.",
+    "trigger": "User clicks the Submit button twice or presses Enter repeatedly during flight.",
+    "expected_invariant": "Submit button enters a locked in-flight state immediately on first trigger and enforces an idempotency token so duplicate records cannot be created.",
+    "common_trap": "Allowing two concurrent POST requests that create duplicate entities or throw spurious 409 conflicts.",
+    "gap_kind": "STATE_LEAK"
+  },
+  {
+    "id": "baymard-03-filter-url-persistence",
+    "category": "baymard",
+    "risk_weight": 8,
+    "required_traits": ["has_filter"],
+    "excluded_traits": [],
+    "tags": ["core_flow", "partial_fault"],
+    "zone_hints": ["A2", "filter", "table"],
+    "axes": {
+      "actor": "power_user",
+      "action": "filter_then_open_detail_and_return",
+      "chaos": "browser_back_navigation",
+      "guideline_ref": "Baymard Filtering: Preserved Filter State & Active Chips"
+    },
+    "precondition": "User applies status and date-range filters, inspects a row detail, then navigates back.",
+    "trigger": "History back or page reload restores the list view.",
+    "expected_invariant": "Applied filters serialize in URL query state so returning restores both the active filter chips and the matching result subset.",
+    "common_trap": "Storing filters only in transient local component state so every navigation resets the table.",
+    "gap_kind": "STATE_LEAK"
+  },
+  {
+    "id": "baymard-04-empty-filter-recovery",
+    "category": "baymard",
+    "risk_weight": 8,
+    "required_traits": ["has_filter"],
+    "excluded_traits": [],
+    "tags": ["cold_start_empty", "core_flow"],
+    "zone_hints": ["A2", "filter", "empty"],
+    "axes": {
+      "actor": "operator",
+      "action": "combine_mutually_exclusive_filters",
+      "chaos": "zero_matching_rows",
+      "guideline_ref": "Baymard Search & Filter: Zero-Result Recovery"
+    },
+    "precondition": "User enters a search keyword combined with restrictive facet filters that match zero items.",
+    "trigger": "Query resolves with empty list while total unfiltered count is non-zero.",
+    "expected_invariant": "UI displays a zero-match state naming active filters and provides individual chip removal plus a Clear All Filters action.",
+    "common_trap": "Hiding the filter toolbar once results reach zero, trapping the user with no way to relax filters.",
+    "gap_kind": "DEAD_END"
+  },
+  {
+    "id": "baymard-05-pagination-reset-on-filter",
+    "category": "baymard",
+    "risk_weight": 8,
+    "required_traits": ["has_filter", "has_pagination"],
+    "excluded_traits": [],
+    "tags": ["core_flow", "partial_fault", "hotspot_regression"],
+    "zone_hints": ["A2", "filter", "pagination", "table"],
+    "axes": {
+      "actor": "operator",
+      "action": "change_filter_from_deep_page",
+      "chaos": "stale_cursor_page_drift",
+      "guideline_ref": "Baymard Pagination: Reset Page Offset on Filter Change"
+    },
+    "precondition": "User is viewing page 6 of 10 in the list table.",
+    "trigger": "User applies a narrower filter whose matching dataset has only 1 page of results.",
+    "expected_invariant": "Changing any filter or sort resets the pagination offset to page 1 before issuing the query.",
+    "common_trap": "Querying page 6 with the new filter and falsely rendering an empty table despite matching records on page 1.",
+    "gap_kind": "SILENT_FAIL"
+  },
+  {
+    "id": "baymard-06-required-vs-optional-clarity",
+    "category": "baymard",
+    "risk_weight": 7,
+    "required_traits": ["has_write"],
+    "excluded_traits": ["is_read_only"],
+    "tags": ["form_guard", "core_flow"],
+    "zone_hints": ["A3", "form", "drawer"],
+    "axes": {
+      "actor": "novice_operator",
+      "action": "complete_create_form",
+      "chaos": "ambiguous_optional_fields",
+      "guideline_ref": "Baymard Form UX: Explicit Required and Optional Marking"
+    },
+    "precondition": "Form mixes mandatory domain fields with optional metadata inputs.",
+    "trigger": "User fills fields top to bottom without prior training.",
+    "expected_invariant": "Required fields and input format constraints are visibly marked next to their labels before submission rather than discovered only after error.",
+    "common_trap": "Relying solely on placeholder text that vanishes on focus and hides expected formats.",
+    "gap_kind": "UNHANDLED_EDGE"
+  },
+  {
+    "id": "baymard-07-stale-response-race",
+    "category": "baymard",
+    "risk_weight": 9,
+    "required_traits": ["has_filter"],
+    "excluded_traits": [],
+    "tags": ["partial_fault", "hotspot_regression"],
+    "zone_hints": ["A2", "filter", "table"],
+    "axes": {
+      "actor": "power_user",
+      "action": "type_rapid_search_queries",
+      "chaos": "out_of_order_responses",
+      "guideline_ref": "Baymard Search UX: Request Cancellation & Freshness"
+    },
+    "precondition": "User types query A then immediately refines to query AB while query A takes longer on the server.",
+    "trigger": "Response for query A arrives after response for query AB.",
+    "expected_invariant": "In-flight request cancellation or sequence gating drops stale response A so table rows always match the current input AB.",
+    "common_trap": "Overwriting fresh search results with a slower stale response, showing mismatched rows under the active query.",
+    "gap_kind": "STATE_LEAK"
+  },
+  {
+    "id": "baymard-08-readonly-affordance",
+    "category": "baymard",
+    "risk_weight": 8,
+    "required_traits": ["is_read_only"],
+    "excluded_traits": ["has_write"],
+    "tags": ["five_states", "authz_escalation"],
+    "zone_hints": ["A1", "A2", "header", "table"],
+    "axes": {
+      "actor": "readonly_auditor",
+      "action": "inspect_readonly_view",
+      "chaos": "phantom_edit_affordance",
+      "guideline_ref": "Baymard Data Views: Honest Read-Only Affordances"
+    },
+    "precondition": "Page is strictly read-only for the active role or domain design.",
+    "trigger": "Auditor scans table cells, header actions, and detail panels for inspection or export.",
+    "expected_invariant": "No editable input chrome or dead Save/Delete buttons appear; copy/export/filter affordances remain cleanly operable.",
+    "common_trap": "Rendering disabled form inputs or clickable Edit icons that fail with 403 after user interaction.",
+    "gap_kind": "DEAD_END"
+  }
+]

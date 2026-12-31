@@ -1,0 +1,162 @@
+[
+  {
+    "id": "carbon-01-five-state-completeness",
+    "category": "carbon",
+    "risk_weight": 10,
+    "required_traits": [],
+    "excluded_traits": [],
+    "tags": ["five_states", "core_flow", "cold_start_empty", "hotspot_regression"],
+    "zone_hints": ["A2", "table", "empty", "loading", "error"],
+    "axes": {
+      "actor": "operator",
+      "action": "traverse_all_data_states",
+      "chaos": "state_transition_gaps",
+      "guideline_ref": "Carbon Data Table: Five-State Completeness (Loading/Empty/Populated/Error/Denied)"
+    },
+    "precondition": "Primary data surface can enter loading, zero-data empty, populated, transport error, or permission denied states.",
+    "trigger": "Each of the five states occurs independently during normal operation.",
+    "expected_invariant": "Every state defines explicit visual structure, copy, and next action with zero blank white screens or unmounted layout jumps.",
+    "common_trap": "Specifying only the populated happy path while omitting empty, error, or permission-denied states.",
+    "gap_kind": "UNHANDLED_EDGE"
+  },
+  {
+    "id": "carbon-02-optimistic-conflict-409",
+    "category": "carbon",
+    "risk_weight": 10,
+    "required_traits": ["has_write", "depends_on_store"],
+    "excluded_traits": ["is_read_only"],
+    "tags": ["conflict_409", "form_guard", "hotspot_regression"],
+    "zone_hints": ["A3", "A4", "store", "drawer", "form"],
+    "axes": {
+      "actor": "multi_tab_concurrent",
+      "action": "save_stale_version_edit",
+      "chaos": "conflict_409",
+      "guideline_ref": "Carbon Editing Pattern: Optimistic Lock & Conflict Resolution"
+    },
+    "precondition": "Two operators open the same record; operator B saves version N+1 before operator A submits version N.",
+    "trigger": "Operator A submits edits carrying stale etag/version and receives HTTP 409 Conflict.",
+    "expected_invariant": "UI blocks silent overwrite, displays a conflict banner highlighting server version drift, preserves operator A's draft, and offers Reload Latest or explicit merge/retry.",
+    "common_trap": "Silently overwriting operator B's commit or discarding operator A's edits with a generic error toast.",
+    "gap_kind": "STATE_LEAK"
+  },
+  {
+    "id": "carbon-03-deny-policy-visibility",
+    "category": "carbon",
+    "risk_weight": 10,
+    "required_traits": ["has_deny_policy"],
+    "excluded_traits": [],
+    "tags": ["authz_escalation", "revoked_403", "five_states", "hotspot_regression"],
+    "zone_hints": ["A1", "A4", "authz", "toolbar", "drawer"],
+    "axes": {
+      "actor": "revoked_mid_session",
+      "action": "invoke_guarded_capability",
+      "chaos": "permission_revoked_403",
+      "guideline_ref": "Carbon Access Control: Explicit Deny & Mid-Session Revocation"
+    },
+    "precondition": "Page declares deny policies or role-gated actions; user's permission is revoked mid-session.",
+    "trigger": "User clicks an action that was previously enabled or opens a direct deep link.",
+    "expected_invariant": "Backend 403 transitions the surface to an explicit Permission Denied state or disabled control with explanation, clearing any privileged optimistic state.",
+    "common_trap": "Hiding buttons only on initial mount and crashing or silently failing when a mid-session 403 returns.",
+    "gap_kind": "SILENT_FAIL"
+  },
+  {
+    "id": "carbon-04-partial-batch-failure",
+    "category": "carbon",
+    "risk_weight": 9,
+    "required_traits": ["has_delete"],
+    "excluded_traits": ["is_read_only"],
+    "tags": ["partial_fault", "form_guard", "hotspot_regression"],
+    "zone_hints": ["A2", "A4", "table", "delete", "toolbar"],
+    "axes": {
+      "actor": "power_user",
+      "action": "execute_bulk_action",
+      "chaos": "partial_batch_fail_207",
+      "guideline_ref": "Carbon Batch Actions: Partial Failure Reconciliation"
+    },
+    "precondition": "User selects 5 rows and executes a batch delete or state transition where 3 succeed and 2 fail due to dependencies.",
+    "trigger": "Server returns HTTP 207 Multi-Status or partial failure report.",
+    "expected_invariant": "Succeeded rows update immediately, failed rows stay selected with per-row error reasons, and a summary alert lets the user retry or inspect only the failed subset.",
+    "common_trap": "Showing a green Success toast for the whole batch or clearing selection while silently leaving 2 rows unmodified.",
+    "gap_kind": "SILENT_FAIL"
+  },
+  {
+    "id": "carbon-05-drawer-focus-and-scroll",
+    "category": "carbon",
+    "risk_weight": 8,
+    "required_traits": ["has_drawer"],
+    "excluded_traits": [],
+    "tags": ["core_flow", "five_states"],
+    "zone_hints": ["A3", "drawer", "table"],
+    "axes": {
+      "actor": "operator",
+      "action": "open_close_detail_drawer",
+      "chaos": "background_scroll_and_focus_loss",
+      "guideline_ref": "Carbon Side Panel: Focus Trap, Sticky Footer & Return Focus"
+    },
+    "precondition": "User scrolls midway down a long table and opens a row's side drawer.",
+    "trigger": "User edits or inspects the drawer, then closes it via keyboard or button.",
+    "expected_invariant": "Drawer keeps primary footer actions pinned, traps keyboard focus while open, and returns focus plus table scroll position to the triggering row on close.",
+    "common_trap": "Scrolling the footer Save button off-screen or resetting table scroll to the top after drawer close.",
+    "gap_kind": "UNHANDLED_EDGE"
+  },
+  {
+    "id": "carbon-06-store-sync-invalidation",
+    "category": "carbon",
+    "risk_weight": 9,
+    "required_traits": ["depends_on_store", "has_write"],
+    "excluded_traits": ["is_read_only"],
+    "tags": ["conflict_409", "partial_fault", "hotspot_regression"],
+    "zone_hints": ["A2", "A5", "store", "table", "drawer"],
+    "axes": {
+      "actor": "operator",
+      "action": "mutate_record_and_recheck_summary",
+      "chaos": "stale_client_cache",
+      "guideline_ref": "Carbon State Consistency: Store Invalidation After Mutation"
+    },
+    "precondition": "Page displays both summary KPI counters and a detail table backed by a shared store.",
+    "trigger": "User creates or updates a record inside a drawer and returns to the table.",
+    "expected_invariant": "Commit invalidates and reconciles both the table row and aggregate counters atomically so KPI totals never disagree with visible rows.",
+    "common_trap": "Appending the new row optimistically while leaving summary badges and pagination totals stale until manual reload.",
+    "gap_kind": "STATE_LEAK"
+  },
+  {
+    "id": "carbon-07-schema-evolution-compat",
+    "category": "carbon",
+    "risk_weight": 9,
+    "required_traits": ["has_schema_evolution", "depends_on_store"],
+    "excluded_traits": [],
+    "tags": ["partial_fault", "conflict_409", "hotspot_regression"],
+    "zone_hints": ["A5", "store", "table", "drawer"],
+    "axes": {
+      "actor": "operator",
+      "action": "read_mixed_schema_records",
+      "chaos": "schema_skew_422",
+      "guideline_ref": "Carbon Enterprise Data: Forward/Backward Schema Evolution Tolerance"
+    },
+    "precondition": "Underlying store contains legacy v1 records alongside newly evolved v2 records with added required fields.",
+    "trigger": "Table renders mixed versions and user opens a legacy v1 record for inspection or update.",
+    "expected_invariant": "List view renders legacy records without crash using explicit version/default indicators, and editing a legacy record guides explicit migration before save.",
+    "common_trap": "Assuming every row has v2 fields and crashing on undefined property access during render.",
+    "gap_kind": "UNHANDLED_EDGE"
+  },
+  {
+    "id": "carbon-08-audit-export-readonly",
+    "category": "carbon",
+    "risk_weight": 7,
+    "required_traits": ["is_read_only", "depends_on_store"],
+    "excluded_traits": ["has_write"],
+    "tags": ["five_states", "cold_start_empty"],
+    "zone_hints": ["A1", "A2", "store", "table"],
+    "axes": {
+      "actor": "readonly_auditor",
+      "action": "inspect_timestamped_snapshot",
+      "chaos": "cold_start_empty",
+      "guideline_ref": "Carbon Observability Views: Snapshot Freshness & Read-Only Integrity"
+    },
+    "precondition": "Read-only view renders historical or live store records with zero records yet ingested.",
+    "trigger": "Auditor opens the page to verify whether data is empty or ingestion failed.",
+    "expected_invariant": "View displays last-updated timestamp, distinguishes empty ingestion from query error, and never suggests unavailable write controls.",
+    "common_trap": "Showing a blank table with no freshness indicator so auditors cannot tell if data is genuinely empty or stale.",
+    "gap_kind": "DEAD_END"
+  }
+]

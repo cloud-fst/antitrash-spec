@@ -1,0 +1,25 @@
+{
+  "id": "p15-03-probe-dual-mode-sse",
+  "tier": "T2",
+  "wall_timeout_s": 120,
+  "req_timeout_s": 5,
+  "max_fail": 5,
+  "dataset_pin": "dual_mode_sse_conformance_v1@local",
+  "output_json": "alcove/round_phase_1_5/logs/t2_dual_mode_sse.json",
+  "passed": 3,
+  "failed": 0,
+  "cases": [
+    {
+      "name": "sse idle 12s",
+      "ok": true
+    },
+    {
+      "name": "async run sse and resume",
+      "ok": true
+    },
+    {
+      "name": "external round sse",
+      "ok": true
+    }
+  ]
+}

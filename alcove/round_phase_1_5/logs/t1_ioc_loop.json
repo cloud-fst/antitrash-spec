@@ -1,0 +1,33 @@
+{
+  "id": "p15-01-probe-ioc-loop",
+  "tier": "T1",
+  "wall_timeout_s": 10,
+  "req_timeout_s": 2,
+  "max_fail": 1,
+  "dataset_pin": "ioc_loop_smoke_v1@local",
+  "output_json": "alcove/round_phase_1_5/logs/t1_ioc_loop.json",
+  "passed": 5,
+  "failed": 0,
+  "cases": [
+    {
+      "name": "playbook",
+      "ok": true
+    },
+    {
+      "name": "resolve deterministic",
+      "ok": true
+    },
+    {
+      "name": "round 1 retry",
+      "ok": true
+    },
+    {
+      "name": "round 2 pass",
+      "ok": true
+    },
+    {
+      "name": "commit requires signoff",
+      "ok": true
+    }
+  ]
+}

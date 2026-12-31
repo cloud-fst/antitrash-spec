@@ -1,0 +1,162 @@
+[
+  {
+    "id": "walk-01-first-time-cold-start",
+    "category": "walkthrough",
+    "risk_weight": 9,
+    "required_traits": [],
+    "excluded_traits": [],
+    "tags": ["cold_start_empty", "five_states", "core_flow"],
+    "zone_hints": ["A1", "A2", "empty", "header"],
+    "axes": {
+      "actor": "novice_operator",
+      "action": "complete_first_task_on_empty_tenant",
+      "chaos": "cold_start_empty",
+      "guideline_ref": "Cognitive Walkthrough: First-Time Cold Start Discovery"
+    },
+    "precondition": "Brand-new tenant opens the page for the first time with zero records and default permissions.",
+    "trigger": "User tries to understand the page purpose and initiate the primary workflow within 10 seconds.",
+    "expected_invariant": "Empty state clearly explains the domain object, surfaces the primary next action (or read-only data source note), and avoids dead links.",
+    "common_trap": "Rendering an empty grid header with no explanation or hiding the Create CTA behind an overflow menu.",
+    "gap_kind": "DEAD_END"
+  },
+  {
+    "id": "walk-02-create-verify-loop",
+    "category": "walkthrough",
+    "risk_weight": 9,
+    "required_traits": ["has_write"],
+    "excluded_traits": ["is_read_only"],
+    "tags": ["core_flow", "form_guard"],
+    "zone_hints": ["A2", "A3", "form", "drawer", "table"],
+    "axes": {
+      "actor": "operator",
+      "action": "create_record_and_confirm_visibility",
+      "chaos": "hidden_by_active_filter_or_sort",
+      "guideline_ref": "Cognitive Walkthrough: Post-Creation Feedback Loop"
+    },
+    "precondition": "User creates a new record while a filter or non-chronological sort is active on the list.",
+    "trigger": "Create mutation succeeds and closes the form or drawer.",
+    "expected_invariant": "Success confirmation identifies the created item and either highlights it in view or explicitly notifies the user if current filters hide it with a View Item link.",
+    "common_trap": "Closing the drawer silently while active filters hide the newly created item, causing the user to re-submit duplicates.",
+    "gap_kind": "SILENT_FAIL"
+  },
+  {
+    "id": "walk-03-delete-and-fallback-selection",
+    "category": "walkthrough",
+    "risk_weight": 9,
+    "required_traits": ["has_delete", "has_drawer"],
+    "excluded_traits": ["is_read_only"],
+    "tags": ["core_flow", "partial_fault", "hotspot_regression"],
+    "zone_hints": ["A2", "A3", "delete", "drawer"],
+    "axes": {
+      "actor": "operator",
+      "action": "delete_currently_open_record",
+      "chaos": "stale_drawer_reference",
+      "guideline_ref": "Cognitive Walkthrough: Safe Post-Delete State Cleanup"
+    },
+    "precondition": "User has a record open in the detail drawer and confirms deleting that same record.",
+    "trigger": "Delete succeeds and the record no longer exists on the server.",
+    "expected_invariant": "Detail drawer closes cleanly, selected-row state clears, and any direct URL pointing to the deleted ID resolves to a clean Not Found / Return to List state.",
+    "common_trap": "Leaving the deleted record open in the drawer so subsequent clicks trigger unhandled 404 crashes.",
+    "gap_kind": "STATE_LEAK"
+  },
+  {
+    "id": "walk-04-revoked-mid-session-journey",
+    "category": "walkthrough",
+    "risk_weight": 10,
+    "required_traits": ["has_deny_policy"],
+    "excluded_traits": [],
+    "tags": ["revoked_403", "authz_escalation", "hotspot_regression"],
+    "zone_hints": ["A1", "A4", "authz", "drawer", "toolbar"],
+    "axes": {
+      "actor": "revoked_mid_session",
+      "action": "continue_workflow_after_role_downgrade",
+      "chaos": "permission_revoked_403",
+      "guideline_ref": "Cognitive Walkthrough: Mid-Session Role Downgrade Recovery"
+    },
+    "precondition": "Admin downgrades the user's role while the user has the page open.",
+    "trigger": "User submits an action or triggers a background refresh.",
+    "expected_invariant": "UI stops retrying 403 loops, announces the access change clearly, preserves non-sensitive context or safe exit, and aligns visible actions with the new role.",
+    "common_trap": "Entering an infinite retry loop on 403 or redirecting blindly to login when the session is still valid.",
+    "gap_kind": "DEAD_END"
+  },
+  {
+    "id": "walk-05-multi-tab-divergence",
+    "category": "walkthrough",
+    "risk_weight": 9,
+    "required_traits": ["has_write", "depends_on_store"],
+    "excluded_traits": ["is_read_only"],
+    "tags": ["conflict_409", "partial_fault", "hotspot_regression"],
+    "zone_hints": ["A3", "A5", "store", "drawer", "form"],
+    "axes": {
+      "actor": "multi_tab_concurrent",
+      "action": "edit_same_entity_across_two_tabs",
+      "chaos": "conflict_409",
+      "guideline_ref": "Cognitive Walkthrough: Multi-Tab Concurrency Coherence"
+    },
+    "precondition": "Operator opens the same resource in Tab A and Tab B, saves changes in Tab A, then submits in Tab B.",
+    "trigger": "Tab B sends a stale mutation against the store.",
+    "expected_invariant": "Tab B surfaces a deterministic conflict state without corrupting store invariants and gives a one-step refresh-and-review path.",
+    "common_trap": "Allowing last-write-wins blind overwrite that silently erases Tab A's validated fields.",
+    "gap_kind": "STATE_LEAK"
+  },
+  {
+    "id": "walk-06-filter-paginate-deep-link",
+    "category": "walkthrough",
+    "risk_weight": 8,
+    "required_traits": ["has_filter", "has_pagination"],
+    "excluded_traits": [],
+    "tags": ["core_flow", "partial_fault"],
+    "zone_hints": ["A2", "filter", "pagination", "table"],
+    "axes": {
+      "actor": "power_user",
+      "action": "share_filtered_paginated_url",
+      "chaos": "invalid_query_params_in_url",
+      "guideline_ref": "Cognitive Walkthrough: Deep-Link Resilience"
+    },
+    "precondition": "Colleague opens a shared URL containing a stale filter enum or negative/overflow page parameter.",
+    "trigger": "Page parses URL search params on initial mount.",
+    "expected_invariant": "Invalid or obsolete query parameters sanitize safely with an explicit notice instead of throwing an uncaught error or sending broken API queries.",
+    "common_trap": "Passing raw URL query strings straight into API calls and crashing on 400 Bad Request.",
+    "gap_kind": "UNHANDLED_EDGE"
+  },
+  {
+    "id": "walk-07-network-flap-recovery",
+    "category": "walkthrough",
+    "risk_weight": 9,
+    "required_traits": [],
+    "excluded_traits": [],
+    "tags": ["five_states", "partial_fault", "hotspot_regression"],
+    "zone_hints": ["A2", "A4", "error", "table", "form"],
+    "axes": {
+      "actor": "operator",
+      "action": "retry_after_transient_outage",
+      "chaos": "network_timeout_504",
+      "guideline_ref": "Cognitive Walkthrough: Offline & Transient Fault Recovery"
+    },
+    "precondition": "Network drops briefly while the user is actively inspecting or editing the page.",
+    "trigger": "Next request times out with 504/network error, then connectivity returns and user clicks Retry.",
+    "expected_invariant": "Retry transitions cleanly from Error -> Loading -> Populated without requiring a full browser refresh or duplicating state.",
+    "common_trap": "Latching the error state permanently so clicking Retry does nothing or stacks duplicate banners.",
+    "gap_kind": "DEAD_END"
+  },
+  {
+    "id": "walk-08-schema-migration-handover",
+    "category": "walkthrough",
+    "risk_weight": 8,
+    "required_traits": ["has_schema_evolution"],
+    "excluded_traits": [],
+    "tags": ["partial_fault", "hotspot_regression"],
+    "zone_hints": ["A5", "store", "drawer", "form"],
+    "axes": {
+      "actor": "power_user",
+      "action": "upgrade_legacy_record_to_latest_schema",
+      "chaos": "schema_skew_422",
+      "guideline_ref": "Cognitive Walkthrough: Guided Schema Evolution Upgrade"
+    },
+    "precondition": "Record saved under an older schema version lacks newly mandatory attributes.",
+    "trigger": "User opens the record and attempts to save an unrelated field.",
+    "expected_invariant": "UI surfaces the newly required fields up front with clear migration defaults rather than failing silently on submit.",
+    "common_trap": "Hiding newly required schema fields in collapsed sections so submit fails with cryptic validation errors.",
+    "gap_kind": "UNHANDLED_EDGE"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "routes": {
+    "generator": { "provider": "openai_compatible", "model_id": "local-generator", "temperature": 0.7, "base_url": "http://127.0.0.1:11434/v1", "api_key_env": null },
+    "critic": { "provider": "gemini", "model_id": "gemini-2.5-pro", "temperature": 0.4, "base_url": null, "api_key_env": "GEMINI_API_KEY" },
+    "compiler": { "provider": "anthropic", "model_id": "claude-sonnet-4-5", "temperature": 0.1, "base_url": null, "api_key_env": "ANTHROPIC_API_KEY" }
+  },
+  "limits": {
+    "timeout_ms": 120000,
+    "max_retries": 3,
+    "backoff_base_ms": 500,
+    "max_schema_repairs": 2,
+    "max_output_tokens": 16000,
+    "max_tokens_budget": 400000,
+    "max_rounds": 5
+  }
+}

@@ -1,0 +1,202 @@
+[
+  {
+    "id": "nng-h01-system-status",
+    "category": "nng",
+    "risk_weight": 9,
+    "required_traits": [],
+    "excluded_traits": [],
+    "tags": ["five_states", "core_flow", "hotspot_regression"],
+    "zone_hints": ["A2", "loading", "table", "toolbar", "header"],
+    "axes": {
+      "actor": "operator",
+      "action": "initial_load_or_refresh",
+      "chaos": "slow_response_2500ms",
+      "guideline_ref": "NN/g H1: Visibility of System Status"
+    },
+    "precondition": "User opens the page or triggers a data refresh while backend latency exceeds 2 seconds.",
+    "trigger": "Primary query remains in flight past 300ms while user scans the main workspace.",
+    "expected_invariant": "Loading state renders a deterministic skeleton or inline spinner with an accessible status label and disables duplicate fetch triggers until settled.",
+    "common_trap": "Rendering an empty-state placeholder during in-flight loading so the user mistakes slow data for zero records.",
+    "gap_kind": "UNHANDLED_EDGE"
+  },
+  {
+    "id": "nng-h02-real-world-match",
+    "category": "nng",
+    "risk_weight": 7,
+    "required_traits": [],
+    "excluded_traits": [],
+    "tags": ["core_flow", "cold_start_empty"],
+    "zone_hints": ["A1", "A2", "header", "empty", "table"],
+    "axes": {
+      "actor": "novice_operator",
+      "action": "inspect_domain_status",
+      "chaos": "cold_start_empty",
+      "guideline_ref": "NN/g H2: Match Between System and Real World"
+    },
+    "precondition": "First-time user lands on the page with no existing domain records or unfamiliar internal status enums.",
+    "trigger": "User reads column headers, status badges, and empty-state copy to decide the next step.",
+    "expected_invariant": "Every visible label, status badge, and empty-state callout uses domain terminology instead of raw database codes or stack errors.",
+    "common_trap": "Exposing raw enum keys like ERR_422_SCHEMA or null placeholders directly in table cells and banners.",
+    "gap_kind": "DEAD_END"
+  },
+  {
+    "id": "nng-h03-user-control-exit",
+    "category": "nng",
+    "risk_weight": 9,
+    "required_traits": ["has_drawer"],
+    "excluded_traits": [],
+    "tags": ["form_guard", "core_flow", "hotspot_regression"],
+    "zone_hints": ["A3", "drawer", "form"],
+    "axes": {
+      "actor": "operator",
+      "action": "cancel_dirty_drawer",
+      "chaos": "accidental_backdrop_click",
+      "guideline_ref": "NN/g H3: User Control and Freedom"
+    },
+    "precondition": "Side drawer is open with unsaved edits in one or more fields.",
+    "trigger": "User presses Escape, clicks the close icon, or clicks the backdrop outside the drawer.",
+    "expected_invariant": "Unsaved edits trigger an explicit discard confirmation dialog offering Keep Editing and Discard Changes before closing.",
+    "common_trap": "Closing the drawer immediately on backdrop click and silently wiping the user's draft input.",
+    "gap_kind": "STATE_LEAK"
+  },
+  {
+    "id": "nng-h04-consistency-standards",
+    "category": "nng",
+    "risk_weight": 7,
+    "required_traits": ["has_write"],
+    "excluded_traits": ["is_read_only"],
+    "tags": ["core_flow", "form_guard"],
+    "zone_hints": ["A2", "A3", "toolbar", "drawer", "form"],
+    "axes": {
+      "actor": "power_user",
+      "action": "invoke_primary_and_secondary_actions",
+      "chaos": "mixed_action_placement",
+      "guideline_ref": "NN/g H4: Consistency and Standards"
+    },
+    "precondition": "Page exposes primary creation, edit, and secondary actions across toolbar, row menus, and drawers.",
+    "trigger": "User scans action hierarchy to perform a routine mutation.",
+    "expected_invariant": "Primary CTA, destructive CTA, and cancel actions keep consistent placement, severity styling, and verb labels across every zone.",
+    "common_trap": "Styling a destructive delete button as primary or swapping Confirm/Cancel order between modals.",
+    "gap_kind": "UNHANDLED_EDGE"
+  },
+  {
+    "id": "nng-h05-error-prevention",
+    "category": "nng",
+    "risk_weight": 10,
+    "required_traits": ["has_delete"],
+    "excluded_traits": ["is_read_only"],
+    "tags": ["form_guard", "authz_escalation", "hotspot_regression"],
+    "zone_hints": ["A3", "A4", "delete", "drawer", "toolbar"],
+    "axes": {
+      "actor": "operator",
+      "action": "trigger_destructive_delete",
+      "chaos": "accidental_click",
+      "guideline_ref": "NN/g H5: Error Prevention"
+    },
+    "precondition": "User selects an active record with downstream references or non-recoverable state.",
+    "trigger": "User clicks the Delete action in the row menu or detail drawer.",
+    "expected_invariant": "A high-friction confirmation dialog names the exact target resource, states irreversibility, and requires explicit confirmation before firing the delete request.",
+    "common_trap": "Firing an immediate DELETE request on first click without confirmation or impact summary.",
+    "gap_kind": "SILENT_FAIL"
+  },
+  {
+    "id": "nng-h06-recognition-over-recall",
+    "category": "nng",
+    "risk_weight": 8,
+    "required_traits": ["has_filter"],
+    "excluded_traits": [],
+    "tags": ["core_flow", "cold_start_empty"],
+    "zone_hints": ["A2", "filter", "table", "toolbar"],
+    "axes": {
+      "actor": "operator",
+      "action": "inspect_active_filters",
+      "chaos": "zero_matching_rows",
+      "guideline_ref": "NN/g H6: Recognition Rather Than Recall"
+    },
+    "precondition": "User has applied two or more filter criteria and the result table returns zero rows.",
+    "trigger": "User looks at the empty table to understand why expected records are missing.",
+    "expected_invariant": "Active filter chips remain visible above the table alongside a one-click Reset Filters CTA distinct from a truly empty workspace.",
+    "common_trap": "Showing the first-time onboarding empty state when records are merely hidden by active filters.",
+    "gap_kind": "DEAD_END"
+  },
+  {
+    "id": "nng-h07-flexibility-efficiency",
+    "category": "nng",
+    "risk_weight": 7,
+    "required_traits": ["has_pagination"],
+    "excluded_traits": [],
+    "tags": ["core_flow", "partial_fault"],
+    "zone_hints": ["A2", "pagination", "table"],
+    "axes": {
+      "actor": "power_user",
+      "action": "navigate_pages_and_change_page_size",
+      "chaos": "stale_cursor_page_drift",
+      "guideline_ref": "NN/g H7: Flexibility and Efficiency of Use"
+    },
+    "precondition": "User is on page 4 of a large dataset when another user deletes rows on earlier pages.",
+    "trigger": "User requests next page or changes page size.",
+    "expected_invariant": "Pagination clamps cleanly to a valid page or resets to page 1 with an updated total count instead of showing a stuck empty page 4.",
+    "common_trap": "Leaving the user stranded on an out-of-range page index with disabled Next and blank table body.",
+    "gap_kind": "DEAD_END"
+  },
+  {
+    "id": "nng-h08-minimalist-density",
+    "category": "nng",
+    "risk_weight": 6,
+    "required_traits": [],
+    "excluded_traits": [],
+    "tags": ["five_states", "core_flow"],
+    "zone_hints": ["A1", "A2", "table", "header"],
+    "axes": {
+      "actor": "readonly_auditor",
+      "action": "scan_summary_and_table",
+      "chaos": "long_unwrapped_strings",
+      "guideline_ref": "NN/g H8: Aesthetic and Minimalist Design"
+    },
+    "precondition": "Dataset contains long identifiers, URLs, or multi-sentence notes inside constrained columns.",
+    "trigger": "Page renders at standard desktop width (1280px).",
+    "expected_invariant": "Cells truncate predictably with tooltip or detail-drawer access while keeping primary action controls visible without horizontal clipping.",
+    "common_trap": "Allowing unbreakable tokens to push action buttons off-screen or break table alignment.",
+    "gap_kind": "UNHANDLED_EDGE"
+  },
+  {
+    "id": "nng-h09-error-recovery",
+    "category": "nng",
+    "risk_weight": 10,
+    "required_traits": [],
+    "excluded_traits": [],
+    "tags": ["five_states", "partial_fault", "conflict_409", "hotspot_regression"],
+    "zone_hints": ["A2", "A4", "error", "form", "table"],
+    "axes": {
+      "actor": "operator",
+      "action": "recover_from_failed_request",
+      "chaos": "network_timeout_504",
+      "guideline_ref": "NN/g H9: Help Users Recognize, Diagnose, and Recover from Errors"
+    },
+    "precondition": "A primary fetch or mutation fails with HTTP 504 or network disconnect.",
+    "trigger": "Error banner or inline alert renders after the failed call.",
+    "expected_invariant": "Error UI states what failed, preserves any unsaved user input, and provides a working Retry action plus correlation or diagnostic hint.",
+    "common_trap": "Showing a generic toast that disappears in 3 seconds while clearing form fields and leaving no retry path.",
+    "gap_kind": "DEAD_END"
+  },
+  {
+    "id": "nng-h10-contextual-guidance",
+    "category": "nng",
+    "risk_weight": 7,
+    "required_traits": ["has_schema_evolution"],
+    "excluded_traits": [],
+    "tags": ["core_flow", "partial_fault", "hotspot_regression"],
+    "zone_hints": ["A5", "store", "form", "drawer"],
+    "axes": {
+      "actor": "operator",
+      "action": "inspect_schema_version_constraints",
+      "chaos": "schema_skew_422",
+      "guideline_ref": "NN/g H10: Help and Documentation"
+    },
+    "precondition": "Page binds to a store whose schema evolved and requires a new field or migration step.",
+    "trigger": "User opens an older record or attempts to submit under outdated client schema.",
+    "expected_invariant": "Inline guidance explains which fields changed or require migration and links directly to the remediation flow.",
+    "common_trap": "Failing validation with an opaque 422 payload while offering no field-level explanation.",
+    "gap_kind": "UNHANDLED_EDGE"
+  }
+]

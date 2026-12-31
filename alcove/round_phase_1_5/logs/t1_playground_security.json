@@ -1,0 +1,29 @@
+{
+  "id": "p15-02-probe-playground-security",
+  "tier": "T1",
+  "wall_timeout_s": 10,
+  "req_timeout_s": 2,
+  "max_fail": 1,
+  "dataset_pin": "playground_security_smoke_v1@local",
+  "output_json": "alcove/round_phase_1_5/logs/t1_playground_security.json",
+  "passed": 4,
+  "failed": 0,
+  "cases": [
+    {
+      "name": "stdout json-rpc only",
+      "ok": true
+    },
+    {
+      "name": "mutation guards",
+      "ok": true
+    },
+    {
+      "name": "xss payload stays json",
+      "ok": true
+    },
+    {
+      "name": "csp and assets",
+      "ok": true
+    }
+  ]
+}

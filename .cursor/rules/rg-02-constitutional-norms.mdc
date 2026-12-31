@@ -1,0 +1,285 @@
+---
+description: "RFC 2.1 Tier 2 Constitutional Norms (open-world planes, 3-mirror manifold, fracture, roles)"
+alwaysApply: true
+doc_id: rg_02_constitutional_norms_v2_1
+tier: TIER_2_CONSTITUTIONAL
+scope: GLOBAL
+mutability: SEALED
+authority: TIER_0_HUMAN
+state: DRAFT_RFC21_REGISTERED
+derives_from: docs/rfc/v2.1/aise_rfc_2.1.md#Chapter-1.2
+---
+
+## Chapter 1.2. Tier 2 Constitutional Norms
+
+Required in every conforming system. Open-world plane registration (Sec. 1.2.0); closed contract enums stay closed; cannot derogate Tier 1.
+
+### Sec. 1.2.0 Open-World Plane Registry Model
+
+```text
+Exactly one root SPACE per repo_root.
+proto.space_prg[[child_spaces]] absent or [] => Leaf (lawful).
+proto.space_prg[[child_spaces]] non-empty => Branch (lawful).
+Leaf MAY register any finite set of orthogonal Domain Planes and 1-to-1 CONNECTOR_PLANEs (Sec. 1.2.8).
+Branch MAY register child SPACES (space_class in {DOMAIN, CONNECTOR, SSOT}) under proto.space_prg[[child_spaces]].
+Rejecting a registered PLANE, PLANE_PRG, CONNECTOR_PLANE, or child SPACE for absence from any historical catalog => FORBIDDEN.
+Unregistered plane | missing 1-to-1 connector | unregistered child path | unratified extension
+  => FATAL_ERR: ERR_EXTENSION_UNREGISTERED_PLANE | ERR_EXTENSION_MISSING_CONNECTOR
+     | ERR_SPACE_CHILD_UNREGISTERED | ERR_EXTENSION_UNAUTHORIZED_BY_TIER0
+```
+
+### Sec. 1.2.1 Two .prg Node Kinds
+
+```text
+prg_kind in {SPACE_PRG, PLANE_PRG}; outside => FATAL_ERR: ERR_SPACE_SITE_PRG_KIND_MISMATCH
+SPACE_PRG (1 per SPACE): <space_root>/proto/root_space_bind.prg
+  (root: space_root = repo_root; child: space_root = spaces/<space_dir>/ where <space_dir> matches s_* | s_conn_*);
+  - Leaf SPACE ([[child_spaces]] absent or []): declares Plane-scale tables ([[planes]], [[plane_connectors]],
+    optional [[plane_ssot_bindings]], optional [[plane_snapshot_bindings]]); Branch-scale tables MUST be absent or [].
+  - Branch SPACE ([[child_spaces]] non-empty): declares Branch-scale tables ([[child_spaces]], [[space_connectors]],
+    optional [[space_ssot_bindings]], optional [[space_snapshot_bindings]]); Plane-scale tables MUST be absent or [].
+  - Both scales: optional [[root_entry_hubs]] and mandatory [[boundary]].
+PLANE_PRG (1 per plane root & per nested DDD [[subplanes]] region; filename MUST equal fs.stem(dir) + ".prg"):
+  top PLANE_PRG (parent_cka == "NONE") binds plane_law_pack sections 0-6;
+  nested child regions (parent_cka != "NONE") inherit via parent_cka and MUST NOT redeclare plane_law_pack sections 0-6
+    (redeclaration => FATAL_ERR: ERR_UNREGISTERED_CONTRACT_SYNTAX).
+  Declares [[subplanes]], [[sites]], [[intra_plane_edges]] (edge_kind = "PORT") only.
+  NEVER declares cross-plane connectors (ERR_CONNECTOR_PORT_CONFLATION).
+SITE (not a .prg kind): impl leaf + paired .rg + .trg governed by owning PLANE_PRG [[sites]] row.
+```
+
+### Sec. 1.2.2 Work Root Worlds, Boundary Independence & Path Isomorphism
+
+All TOML path strings use full `repo_root_relative_path` (`/` separator, no leading `/`, no `../`; Sec. 3.1).
+
+```text
+WORK WORLDS AT <space_root>/ (evaluated over fs.tracked_tree; materialize under Sec. 1.1.2d):
+  proto/     -- work protocol (work .prg, .rg, .trg; delta(work proto/) == 0 when AUTHORIZED)
+  impl/      -- work implementation (ZERO work .prg/.rg/.trg; zero normative prose texts)
+  test/      -- plane-local site unit-test lattice only (1:1 site mirrors; ZERO .prg/.rg/.trg)
+BOUNDARY (mandatory reserved air-gapped probe space; decoupled from A_draft; Sec. 1.1.2c / Sec. 1.1.2d / Sec. 1.0 axiom 3):
+  boundary/  -- @B companion; normally absent on disk; when materialized and launched via air-gapped runner, hosts lifecycle stress/logic probes under boundary/b_<probe_id>/ (no 1:1:1 mirror or .prg/.rg/.trg required)
+ALCOVE (independent negative-space autonomous workspace; Sec. 1.0 axiom 0 / Sec. 1.1.2c / Sec. 1.1.5):
+  alcove/    -- A_draft playground; optional on disk across all states without SPACE_PRG registration; when materialized, hosts per-plan rounds under alcove/<round_id>/ (closing with plan.md, result.md, logs/; all other probes/fixtures unconstrained; zero .prg/.rg/.trg or 1:1:1 mirror)
+CLOSED ROOT PARTITION LAW (fs.tracked_tree / proto.*):
+  At <space_root>/, outside tracked paths registered in proto.space_prg[[root_entry_hubs]] and mounted constitutional law (Sec. 1.1.0):
+    tracked top-level directories in fs.tracked_tree("<space_root>/") MUST be a subset of {proto, impl, test, boundary, alcove, spaces}
+      (untracked VCS-ignored build/cache/tool directories are outside fs.tracked_tree; any tracked directory outside the closed set
+       and unregistered in [[root_entry_hubs]] => FATAL_ERR: ERR_IMPL_PROTO_LAYOUT_VIOLATION).
+  Under <space_root>/test/, every fs.subdir("test/<rel>") MUST satisfy fs.exists("proto/<rel>") == true
+    (any unmirrored global test tree => FATAL_ERR: ERR_LEGACY_GLOBAL_E2E_FORBIDDEN).
+  fs.glob("*.{prg,rg,trg}") outside "<space_root>/proto/"
+    => FATAL_ERR: ERR_CONTRACT_OUTSIDE_PROTO
+  tracked path without proto.* census address => ERR_PATH_WITHOUT_CENSUS
+  fs.is_empty_dir(world_dir) == true => ERR_EMPTY_WORLD
+  requiring fs.mirror(work_trinity, "boundary/<rel>") => ERR_BOUNDARY_WORK_MIRROR
+
+CHILD SPACE DISK (Branch only):
+  spaces/<space_dir>/ = child space_root (<space_dir> matches s_* | s_conn_*); worlds under it materialize under Sec. 1.1.2d
+  tracked child path without [[child_spaces]] row => ERR_SPACE_CHILD_UNREGISTERED
+
+ROOT ENTRY HUBS (FRACTAL TOP-DOWN DAG TRIPARTITION; OPTIONAL PER <space_root>/):
+  Any tracked file or static directory at <space_root>/ outside {proto, impl, test, boundary, alcove, spaces} and Mounted Constitutional Law (Sec. 1.1.5(e))
+    MUST be registered in owning proto.space_prg[[root_entry_hubs]]
+    (unregistered tracked root path => Sec. 1.1.5 annihilation / ERR_IMPL_PROTO_LAYOUT_VIOLATION).
+  UNIVERSAL HUB PRECONDITION: fs.in_degree_work(hub) == 0 (strict 1-way top-down DAG: <space_root>/<hub> -> target_roots;
+    impl/ and test/ MUST NEVER import, read, or depend on any space entry hub).
+  Every hub declares hub_kind and target_roots strictly by the Global Orthogonal Partition (Terms):
+  1. INERT_META (target_roots == []):
+     MUST satisfy impl.data.is_pure_inert(hub) == true /\ fs.runtime_reachable(hub) == false
+     (zero evaluation/assembly semantics, zero executable code, and zero runtime artifact inclusion).
+  2. WORK_ASSEMBLY (non-empty target_roots subseteq registered scale-aligned Work IDs -- Leaf: @P_<id>; Branch: @S_<id>):
+     MUST satisfy impl.is_straight_line_assembly(hub) == true (compile/link/package-epoch assembly only;
+     imperative hubs MUST satisfy impl.cfg.cyclomatic_complexity(hub) <= 1 /\ impl.ast.mutable_state(hub) == 0;
+     declarative hubs MUST bear zero conditional predicates/selectors and zero local evaluation bodies (pure static link-edge declarations targeting registered roots permitted) => else FATAL_ERR: ERR_HUB_AST_VIOLATION);
+     MUST NOT reference, mount, or package any @B_<id>, boundary/, alcove/, or ROOT_ORCHESTRATOR path (else => FATAL_ERR: ERR_WORK_DEPENDS_ON_BOUNDARY);
+     declarative path-packaging across listed target_roots is distinct from runtime impl.ast.imports.
+  3. ROOT_ORCHESTRATOR (non-empty target_roots subseteq registered Work IDs union {@B_<id>}):
+     sole layer permitted to invoke both Work verification and owning @B_<id> boundary probes;
+     MUST satisfy fs.runtime_reachable(hub) == false (strictly excluded from product artifacts) and MUST NOT depend on alcove/.
+
+WORK TRINITY ISOMORPHISM (ARBITRARY DDD DEPTH ALLOWED; work worlds only):
+  Arbitrary nested DDD proto.plane_prg[[subplanes]] depth is lawful (Sec. 1.0 axiom 0);
+  SOLE WORK STRUCTURAL INVARIANT (fs.*): for every registered region or site <rel> under "<space_root>/proto/<rel>",
+    fs.mirror("proto/<rel>", "impl/<rel>", "test/<rel>") == true
+    (missing counterpart mirror => FATAL_ERR: ERR_SITE_MIRROR_MISSING).
+  boundary/ excluded from this isomorphism.
+  TRINITY ALIGNMENT (proto.*):
+    proto.rg.target_node == proto.plane_prg[[sites]].impl_file   (else ERR_ENTRY_TARGET_MISMATCH);
+    proto.rg.role == proto.plane_prg[[sites]].role               (else ERR_SITE_ROLE_CENSUS_MISMATCH);
+    proto.rg.cka_binding == proto.plane_prg[[sites]].cka_binding (else ERR_SITE_CKA_CENSUS_MISMATCH).
+
+CANONICAL DISK EXPANSION TREE (over fs.tracked_tree):
+  <repo_root>/                                                 # root space_root
+    <root_entry_hub>                                           # optional [[root_entry_hubs]]
+    proto/                                                     # work proto
+      root_space_bind.prg                                      # SPACE_PRG (+ [[child_spaces]] when Branch)
+      p_<plane_id>/p_<plane_id>.prg                            # Domain or SSOT top PLANE_PRG (Leaf only)
+      connectors/p_conn_<id>/p_conn_<id>.prg                   # CONNECTOR_PLANE top PLANE_PRG (Leaf only)
+    impl/...                                                   # work impl (Leaf only)
+    test/...                                                   # plane-local site units (Leaf only)
+    boundary/b_<probe_id>/...                                  # @B reserved air-gapped probe space (normally absent on disk)
+    alcove/<round_id>/...                                      # A_draft negative-space workspace (optional on disk; plan.md, result.md, logs/)
+    spaces/<space_dir>/                                        # child space_root (s_* | s_conn_*) when Branch
+      proto|impl|test|boundary|alcove/...                      # per Sec. 1.1.2d
+
+PLANE-LOCAL UNIT TEST ISOLATION & ZERO-BODY DUMMY RULE:
+  1. Plane-Local Containment: test/<rel>/ is strictly plane-local. Any impl.ast.imports or runtime fs.read from test/<rel>/
+     crossing into another PLANE or another SPACE (including reading foreign source files as text) is FORBIDDEN
+     => FATAL_ERR: ERR_MACROSCOPIC_ENTANGLEMENT_VIOLATION (cross-plane/cross-space verification belongs exclusively in boundary/).
+  2. DRAFT Test Rights: A_draft while state in {DRAFT, FRACTURE_VERIFY} (after Sec. 1.1.8) MAY R/W and run test/ unit tests
+     (READ_ONLY wrt proto/). DRAFT test_fail feeds Sec. 2.1 DRAFT iteration loop.
+  3. Zero-Body DUMMY Test Criterion (role-agnostic): every test/<rel>/ file MUST execute >= 1 real assertion against its site,
+     UNLESS impl.ast.executable_body_count(site) == 0 (pure type, pure abstract signature, or pure constant declaration with zero
+     executable function/method bodies across all roles including PORT), in which case test/<rel>/ MAY hold an explicit DUMMY marker
+     with an ASCII justification comment. Using DUMMY on any site (including role == "PORT") where impl.ast.executable_body_count(site) > 0
+     => FATAL_ERR: ERR_DUMMY_TEST_ON_EXECUTABLE_SITE.
+```
+
+### Sec. 1.2.3 Framework Path Orthography vs impl/ Spelling
+
+```text
+SITE STEMS (fs.stem of site dirs and site proto/ basenames without extension):
+  fs.stem(path) MUST strictly match 3-segment CKA snake_case ^[a-z0-9]+_[a-z0-9]+_[a-z0-9]+$
+    where fs.stem(path) == tr('.', '_', proto.rg.cka_binding).
+  Tier-0 Sovereignty Override (zero extra boolean key): while owning proto.prg.state != "AUTHORIZED",
+    arity/orthography violations block DRAFT/handoff; once TIER_0_HUMAN stamps
+    proto.prg.state == "AUTHORIZED" /\ proto.prg.human_audit != "PENDING", ratified census stems are frozen sovereign facts.
+  arity fail (without Tier-0 AUTHORIZED sovereignty) => FATAL_ERR: ERR_ISOMORPHIC_NAMING_ARITY_VIOLATION
+  orthography fail => FATAL_ERR: ERR_FRAMEWORK_PATH_ORTHOGRAPHY
+  EXEMPT: every SPACE_PRG (root and child SPACE alike) at fs.path("<space_root>/proto/root_space_bind.prg") MUST carry proto.space_prg.cka_binding == "root.space.bind" (Sec. 3.1).
+  CONTAINER, SUBPLANE & BOUNDARY STEMS (SPACE, PLANE, SUBPLANE, BOUNDARY): NOT subject to 3-segment CKA; governed by explicit role-prefix and directory-stem orthography in Sec. 1.2.8 (every PLANE_PRG filename MUST equal fs.stem(owning_dir) + ".prg").
+IMPL LEAVES & INTERNAL IDENTIFIERS (fs.filename("impl/*") & impl.ast.identifiers):
+  governed ONLY by proto.plane_prg.plane_law_pack.naming_law (section 1) and optional non-fatal plane skills
+  missing section 1 => FATAL_ERR: ERR_PLANE_NAMING_SKILL_UNDEFINED
+  violated section 1 => FATAL_ERR: ERR_PLANE_NAMING_SKILL_VIOLATION
+```
+
+### Sec. 1.2.4 Lexical Purity
+
+For every `impl.code` file `f` under `impl/`, every token in `impl.ast.lexemes(f)` (`Identifier`, `StringLiteral`, `Comment`) MUST consist exclusively of ASCII bytes (`0x20-0x7E`, `\n`, `\t`); else `FATAL_ERR: ERR_NON_ENGLISH_LEXEME_DETECTED`. Proven Pure Inert Data Sinks (`impl.data` satisfying `impl.data.is_pure_inert(f) == true`) registered in `proto.plane_prg.plane_law_pack.naming_law.host_manifests` (Sec. 1.1.5) are passive UTF-8 value/byte serializations exempt from `impl.ast.lexemes` scan (any file failing P1, P2, or P3 is `impl.code` and strictly subject to ASCII lexical purity); normative prose texts under `impl/` are forbidden (`ERR_LAW_MOUNT_INVALID` / `Sec. 1.1.5`).
+
+### Sec. 1.2.5 Entropy Bound & Atomic Payload Audit
+
+1. Structural Entropy Bound (`impl.code` and `impl.data.projected`):
+   `L_max := 800` lines per file `f` in `impl.code union impl.data.projected` under `impl/**` (`proto/` excluded).
+   `fs.loc(f) > L_max => FATAL_ERR: ERR_ENTROPY_OVERFLOW_800` (`A_draft` MUST propose topological fracture under Sec. 1.2.6 for `impl.code`, or domain-aligned partition for `impl.data.projected`).
+
+2. Atomic Payload Audit Gate (`impl.data.atomic`, `impl.data.projection_degree(f) == 0`):
+   Every `impl.data.atomic` file `f` is exempt from `fs.loc` line-count checks IFF ALL four conditions hold:
+     (a) Containment: `f` resides inside a directory prefix registered in owning top `PLANE_PRG` `naming_law.atomic_asset_roots` (`impl.data.atomic` outside `atomic_asset_roots` => `FATAL_ERR: ERR_ENTROPY_OVERFLOW_800`; placing `impl.code` or `impl.data.projected` inside `atomic_asset_roots` => `FATAL_ERR: ERR_UNPURE_HOST_MANIFEST_DATA`).
+     (b) Zero Internal Projection & Zero Work In-Degree: `fs.in_degree_work(f) == 0 /\ impl.data.projection_degree(f) == 0` (zero `impl.code` site statically imports, parses, indexes, or projects internal fields of `f`).
+     (c) Pure Census & Format Integrity: `f` is explicitly registered in owning `naming_law.host_manifests` and passes `impl.data.is_pure_inert(f) == true` (including non-executable binary format/magic-byte verification where applicable).
+     (d) Digest & Runtime Reachability: `f` carries a tracked content digest and satisfies `fs.runtime_reachable(f) == true` (referenced as an opaque handle by `>= 1` registered Work site or `WORK_ASSEMBLY` hub; zero unreferenced zombie payloads at handoff / `AUTHORIZED`).
+
+### Sec. 1.2.6 Topological Fracture
+
+```text
+Near L_max: impl hub file h obeys Straight-Line Delegation Law (impl.cfg.* / impl.ast.*):
+  impl.cfg.cyclomatic_complexity(h) == 1 /\ impl.ast.mutable_state(h) == 0;
+  impl.ast.nodes(h) holds ONLY declarations, imports, and direct argument-forwarding delegate calls to _topo_* leaves
+  (impl.cfg.cyclomatic_complexity(h) > 1 | impl.ast.mutable_state(h) != 0 | non-delegating expression => FATAL_ERR: ERR_HUB_AST_VIOLATION).
+Filesystem & Contract Mirror (fs.* / proto.*):
+  fs.mirror("proto/<rel>/_topo_*", "impl/<rel>/_topo_*") == true /\ fs.glob("proto/<rel>/_topo_*/*.prg") == EMPTY.
+  Site root proto.rg stays public boundary; each leaf l gets micro proto.rg(l) with:
+    proto.rg(l).state == "FRACTURE_VERIFY" /\ fs.stem(l) == tr('.', '_', proto.rg(l).cka_binding)
+    /\ proto.rg(l).target_node == fs.filename(impl_leaf)
+    + paired micro proto.trg(l) (no state field).
+  Missing fs.mirror | unbound proto.rg.target_node | proto.rg.state mismatch => FATAL_ERR: ERR_MISSING_MICRO_CONTRACT.
+```
+
+### Sec. 1.2.7 Schema Trinity & Closed Site Roles
+
+```text
+Site trinity = owning proto.plane_prg[[sites]] row + paired proto.rg + paired proto.trg.
+Closed 3-value role enum: proto.rg.role in {"DOMAIN_CORE", "PORT", "ADAPTER"} (matching proto.plane_prg[[sites]].role);
+  outside or absent => FATAL_ERR: ERR_TOPOLOGICAL_ADDRESSING_INVALID.
+  (role semantics & import rules: Sec. 1.1.1 / Sec. 1.1.4; proto.plane_prg.plane_law_pack MAY forbid a subset, NEVER add a 4th role or connector.)
+Any edge in impl.ast.imports or impl.ast.static_data_bindings (Sec. 1.1.1(4)) absent from proto.rg[[allowed_imports]] => FATAL_ERR: ERR_UNAUTHORIZED_IMPORT_VIOLATION;
+proto.trg[[edges]].bond_id == "UNDECLARED" => independent post-freeze audit rejects (FATAL_ERR).
+```
+
+### Sec. 1.2.8 Plane Admission, Connector Scales, SSOT, Child SPACE, and Naming
+
+```text
+UNIFORM NON-EMPTY & NON-IDLE ADMISSION (at handoff / AUTHORIZED; zero class exceptions):
+  1. Every registered PLANE (Domain, SSOT, or CONNECTOR_PLANE) MUST host >= 1 registered SITE ( directly or in [[subplanes]] );
+     an SSOT Plane holding only host_manifests without a PORT site is forbidden => FATAL_ERR: ERR_SPACE_ADMISSION_VIOLATION.
+  2. Every registered child SPACE (DOMAIN, CONNECTOR, or SSOT) MUST be non-empty (hosting >= 1 PLANE with >= 1 SITE)
+     => FATAL_ERR: ERR_SPACE_ADMISSION_VIOLATION.
+  3. Zero-Dangling Connector & SSOT Law: at handoff / AUTHORIZED, every CONNECTOR_PLANE and CONNECTOR_SPACE MUST be actively wired
+     (referenced via proto.rg[[allowed_imports]] with bond_id == connector_id by >= 1 caller site and actively delegating to or mounted
+      with its target endpoint without requiring a cyclic reverse import from provider to connector),
+     and every SSOT PLANE / SSOT SPACE MUST have >= 1 incoming binding row => else FATAL_ERR: ERR_SPACE_ADMISSION_VIOLATION.
+
+DOMAIN & COMPONENT PLANE ADMISSION (Leaf SPACE only):
+  Register component Planes @P_<plane_id> under owning Leaf SPACE_PRG [[planes]] (plane_class in {"DOMAIN", "SSOT"}).
+  Inside a CONNECTOR_SPACE (which is itself a Leaf SPACE), its internal transport planes are component planes registered in
+    its own [[planes]] (@P_<id> / p_<id>, plane_class in {"DOMAIN", "SSOT"}) while governed by parent CONNECTOR_SPACE axioms (Sec. 1.1.2e);
+    @P_conn_* and plane_class == "CONNECTOR" are FORBIDDEN inside [[planes]] => FATAL_ERR: ERR_FRAMEWORK_PATH_ORTHOGRAPHY | ERR_SPACE_ADMISSION_VIOLATION.
+
+CONNECTOR_PLANE ADMISSION (Leaf SPACE binary edge only):
+  Every communicating pair of distinct sibling Domain Planes (@P_X, @P_Y) inside one Leaf SPACE is mediated by a dedicated 1-to-1
+    CONNECTOR_PLANE (plane_class == "CONNECTOR") registered on owning Leaf SPACE_PRG [[plane_connectors]]
+    (with prg_path proto/connectors/p_conn_<id>/p_conn_<id>.prg).
+  Shared multi-plane registry or CONNECTOR_PLANE used as CONNECTOR_SPACE => FATAL_ERR: ERR_SPACE_ADMISSION_VIOLATION
+    | ERR_CONNECTOR_SCALE_CONFLATION.
+
+CONNECTOR_SPACE ADMISSION (Branch SPACE binary edge only):
+  Every communicating pair of distinct sibling Domain SPACES is mediated by a dedicated 1-to-1 CONNECTOR_SPACE.
+  1:1 Bijection Law: parent SPACE_PRG [[space_connectors]] rows MUST map 1-to-1 onto [[child_spaces]] rows
+    having space_class == "CONNECTOR" (orphan row in either table => FATAL_ERR: ERR_SPACE_ADMISSION_VIOLATION).
+  Shared multi-SPACE registry or CONNECTOR_SPACE used as CONNECTOR_PLANE => FATAL_ERR: ERR_SPACE_ADMISSION_VIOLATION
+    | ERR_CONNECTOR_SCALE_CONFLATION.
+
+BRANCH PURE CONTAINER & CHILD SPACE ADMISSION:
+  [[child_spaces]] rows: space_id (@S_<id> or @S_conn_<id>), space_class in {DOMAIN, CONNECTOR, SSOT}, space_path, prg_path, intent.
+  When [[child_spaces]] is non-empty (Branch): owning Branch SPACE_PRG MUST NOT declare [[planes]], [[plane_connectors]],
+    [[plane_ssot_bindings]], or [[plane_snapshot_bindings]], and MUST NOT host Domain/Substrate sites at Branch root
+    => FATAL_ERR: ERR_BRANCH_DOMAIN_SITE_AT_ROOT | ERR_SPACE_ADMISSION_VIOLATION.
+
+SSOT PLANE ADMISSION (Intra-SPACE Scale; Leaf SPACE only):
+  1. Cardinality: count(plane_class == "SSOT" per Leaf SPACE) <= 1 => FATAL_ERR: ERR_SPACE_ADMISSION_VIOLATION
+  2. Required iff >= 2 sibling Domain Planes in one Leaf SPACE share inert declarations => FATAL_ERR: ERR_UNMAPPED_SSOT_PLANE
+  3. Obeys SSOT Inert Axiom (Sec. 1.1.2; S = 0) and hosts >= 1 PORT site => FATAL_ERR: ERR_SSOT_PLANE_NOT_INERT | ERR_SPACE_ADMISSION_VIOLATION
+  4. Bound exclusively via owning SPACE_PRG [[plane_ssot_bindings]] (Sec. 1.1.2a Case 2; strict DAG sink; zero CONNECTOR_PLANE).
+
+SSOT SPACE ADMISSION (Branch Scale):
+  1. Cardinality: count(space_class == "SSOT" per Branch) <= 1 => FATAL_ERR: ERR_SPACE_ADMISSION_VIOLATION
+  2. Required iff >= 2 child Domain SPACES in one Branch share inert declarations => FATAL_ERR: ERR_UNMAPPED_SSOT_SPACE
+  3. Obeys SSOT Inert Axiom (Sec. 1.1.2; S = 0) and hosts >= 1 PLANE with >= 1 PORT site => FATAL_ERR: ERR_SSOT_SPACE_NOT_INERT | ERR_SPACE_ADMISSION_VIOLATION
+  4. Bound exclusively via parent SPACE_PRG [[space_ssot_bindings]] (Sec. 1.1.2b Case 2; strict DAG sink; zero CONNECTOR_SPACE).
+
+SNAPSHOT BINDING ADMISSION (Dual Scale):
+  1. Plane Scale: optional directed read-only edge on owning Leaf SPACE_PRG [[plane_snapshot_bindings]] (Sec. 1.1.2a Case 3)
+     targeting rg_file of a snapshot read SITE (role == "ADAPTER") of a registered Domain Plane.
+  2. SPACE Scale: optional directed read-only edge on parent Branch SPACE_PRG [[space_snapshot_bindings]] (Sec. 1.1.2b Case 3)
+     targeting rg_file of a snapshot read SITE (role == "ADAPTER") of a registered child Domain SPACE.
+  3. Obeys all Snapshot Read Axioms (Sec. 1.1.2); write paths remain strictly 1-to-1 Connector.
+
+TOPOLOGICAL CONTAINER & BOUNDARY ORTHOGRAPHY (proto.* / fs.*; 3-segment CKA NOT required; explicit role prefix & stem equality REQUIRED):
+  - Domain/SSOT PLANE (in [[planes]]):
+      census id: proto.space_prg[[planes]].plane_id MUST match ^@P_(?!conn_)[a-z0-9]+(_[a-z0-9]+)*$ (unique in owning Leaf proto.space_prg);
+      fs stem:   fs.stem(plane_dir) MUST match ^p_(?!conn_)[a-z0-9]+(_[a-z0-9]+)*$ (matching plane_id);
+      prg file:  "<space_root>/proto/<plane_dir>/<plane_dir>.prg".
+  - CONNECTOR_PLANE (in [[plane_connectors]] only):
+      census id: proto.space_prg[[plane_connectors]].connector_id MUST match ^@P_conn_[a-z0-9]+(_[a-z0-9]+)*$ (unique in owning Leaf proto.space_prg);
+      fs stem:   fs.stem(conn_dir) MUST match ^p_conn_[a-z0-9]+(_[a-z0-9]+)*$ (matching connector_id);
+      prg file:  "<space_root>/proto/connectors/<conn_dir>/<conn_dir>.prg".
+  - Nested SUBPLANE (in [[subplanes]]):
+      fs stem:   fs.stem(subplane_dir) MUST match ^[a-z0-9]+(_[a-z0-9]+)*$;
+      prg file:  "<parent_proto_dir>/<subplane_dir>/<subplane_dir>.prg".
+  - Domain/SSOT SPACE (in [[child_spaces]] where space_class in {"DOMAIN", "SSOT"}):
+      census id: proto.space_prg[[child_spaces]].space_id MUST match ^@S_(?!conn_)[a-z0-9]+(_[a-z0-9]+)*$ (unique in parent Branch proto.space_prg);
+      fs stem:   fs.stem(space_dir) MUST match ^s_(?!conn_)[a-z0-9]+(_[a-z0-9]+)*$;
+      prg file:  "spaces/<space_dir>/proto/root_space_bind.prg" with cka_binding == "root.space.bind".
+  - CONNECTOR_SPACE (in [[space_connectors]] & [[child_spaces]] where space_class == "CONNECTOR"):
+      census id: connector_id == space_id MUST match ^@S_conn_[a-z0-9]+(_[a-z0-9]+)*$ (unique in parent Branch proto.space_prg);
+      fs stem:   fs.stem(space_dir) MUST match ^s_conn_[a-z0-9]+(_[a-z0-9]+)*$;
+      prg file:  "spaces/<space_dir>/proto/root_space_bind.prg" with cka_binding == "root.space.bind".
+  - BOUNDARY:
+      census id: proto.space_prg[[boundary]].boundary_id MUST match ^@B_[a-z0-9]+(_[a-z0-9]+)*$ (cardinality == 1 per SPACE);
+      fs stem (probe dirs under <space_root>/boundary/, when materialized): MUST match ^b_[a-z0-9]+(_[a-z0-9]+)*$.
+  Violation (unless owning proto.prg is stamped state == "AUTHORIZED" /\ human_audit != "PENDING" by TIER_0_HUMAN)
+    => FATAL_ERR: ERR_FRAMEWORK_PATH_ORTHOGRAPHY.
+```

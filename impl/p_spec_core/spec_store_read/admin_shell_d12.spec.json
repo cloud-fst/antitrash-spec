@@ -1,0 +1,400 @@
+{
+  "schema_version": "1",
+  "spatial": {
+    "page_id": "admin_shell_d12",
+    "title": "D1.2 Admin Shell",
+    "route_pattern": "/authz/models",
+    "inherits_base_shell": false,
+    "zones": [
+      {
+        "zone_id": "top_bar",
+        "component": "topbar",
+        "label": "Top bar",
+        "elements": [
+          {"element_id": "collapse", "kind": "button", "label": "Collapse rail"},
+          {"element_id": "breadcrumb", "kind": "text", "label": "Authorization / Models", "field_key": "breadcrumb"},
+          {"element_id": "store_selector", "kind": "select", "label": "Store selector", "field_key": "store_id", "trigger_id": "switch_store"},
+          {"element_id": "skeleton", "kind": "skeleton", "label": "Loading"},
+          {"element_id": "empty_note", "kind": "notice", "label": "Nothing here yet"},
+          {"element_id": "denied_note", "kind": "notice", "label": "Access denied"},
+          {"element_id": "down_note", "kind": "notice", "label": "Service unavailable"}
+        ]
+      },
+      {
+        "zone_id": "nav_rail",
+        "component": "sidebar",
+        "label": "Navigation rail",
+        "elements": [
+          {"element_id": "nav_users", "kind": "link", "label": "Users and IAM", "field_key": "nav_users", "trigger_id": "open_users"},
+          {"element_id": "nav_authz", "kind": "link", "label": "Authorization Engine", "field_key": "nav_authz", "trigger_id": "open_authz"},
+          {"element_id": "nav_policies", "kind": "link", "label": "Policies", "field_key": "nav_policies", "trigger_id": "open_policies"},
+          {"element_id": "nav_changelog", "kind": "link", "label": "Changelog", "field_key": "nav_changelog", "trigger_id": "open_changelog"},
+          {"element_id": "locale", "kind": "select", "label": "Locale", "field_key": "locale"},
+          {"element_id": "skeleton", "kind": "skeleton", "label": "Loading"},
+          {"element_id": "empty_note", "kind": "notice", "label": "Nothing here yet"},
+          {"element_id": "denied_note", "kind": "notice", "label": "Access denied"},
+          {"element_id": "down_note", "kind": "notice", "label": "Service unavailable"}
+        ]
+      },
+      {
+        "zone_id": "page_toolbar",
+        "component": "toolbar",
+        "label": "Page toolbar",
+        "elements": [
+          {"element_id": "title", "kind": "heading", "label": "Authorization models"},
+          {"element_id": "new_model", "kind": "button", "label": "New model", "trigger_id": "open_editor"},
+          {"element_id": "skeleton", "kind": "skeleton", "label": "Loading"},
+          {"element_id": "empty_note", "kind": "notice", "label": "Nothing here yet"},
+          {"element_id": "denied_note", "kind": "notice", "label": "Access denied"},
+          {"element_id": "down_note", "kind": "notice", "label": "Service unavailable"}
+        ]
+      },
+      {
+        "zone_id": "page_content",
+        "component": "data_table",
+        "label": "Models",
+        "elements": [
+          {"element_id": "model_table", "kind": "table", "label": "Model list", "field_key": "model_name"},
+          {"element_id": "next_page", "kind": "button", "label": "Next page", "trigger_id": "next_page"},
+          {"element_id": "skeleton", "kind": "skeleton", "label": "Loading"},
+          {"element_id": "empty_note", "kind": "notice", "label": "Nothing here yet"},
+          {"element_id": "denied_note", "kind": "notice", "label": "Access denied"},
+          {"element_id": "down_note", "kind": "notice", "label": "Service unavailable"}
+        ]
+      },
+      {
+        "zone_id": "editor_drawer",
+        "component": "overlay_drawer",
+        "label": "Model editor",
+        "elements": [
+          {"element_id": "model_input", "kind": "input", "label": "Model name", "field_key": "model_draft"},
+          {"element_id": "schema_input", "kind": "input", "label": "Schema body", "field_key": "schema_body"},
+          {"element_id": "save_model", "kind": "button", "label": "Create model", "trigger_id": "create_model"},
+          {"element_id": "publish_schema", "kind": "button", "label": "Publish schema", "trigger_id": "publish_schema"},
+          {"element_id": "deny_policy", "kind": "button", "label": "Apply deny policy", "trigger_id": "apply_deny"},
+          {"element_id": "revoke_model", "kind": "button", "label": "Revoke model", "trigger_id": "revoke_model"},
+          {"element_id": "close", "kind": "button", "label": "Close", "trigger_id": "close_editor"},
+          {"element_id": "skeleton", "kind": "skeleton", "label": "Loading"},
+          {"element_id": "empty_note", "kind": "notice", "label": "Nothing here yet"},
+          {"element_id": "denied_note", "kind": "notice", "label": "Access denied"},
+          {"element_id": "down_note", "kind": "notice", "label": "Service unavailable"}
+        ]
+      },
+      {
+        "zone_id": "conflict_modal",
+        "component": "overlay_modal",
+        "label": "Conflict",
+        "elements": [
+          {"element_id": "conflict_note", "kind": "notice", "label": "This model changed upstream"},
+          {"element_id": "discard", "kind": "button", "label": "Discard draft", "trigger_id": "discard_draft"},
+          {"element_id": "skeleton", "kind": "skeleton", "label": "Loading"},
+          {"element_id": "empty_note", "kind": "notice", "label": "Nothing here yet"},
+          {"element_id": "denied_note", "kind": "notice", "label": "Access denied"},
+          {"element_id": "down_note", "kind": "notice", "label": "Service unavailable"}
+        ]
+      }
+    ]
+  },
+  "dictionary": {
+    "fields": [
+      {"field_key": "breadcrumb", "zone_id": "top_bar", "access_mode": "read", "cap_code": "PUBLIC", "fallback_display": "-"},
+      {"field_key": "store_id", "zone_id": "top_bar", "access_mode": "read", "cap_code": "CAP-AP-02", "fallback_display": "-", "deny_behavior": "hide", "denied_background_requests": 0},
+      {"field_key": "nav_users", "zone_id": "nav_rail", "access_mode": "read", "cap_code": "CAP-SESSION-07", "fallback_display": "-", "deny_behavior": "hide", "denied_background_requests": 0},
+      {"field_key": "nav_authz", "zone_id": "nav_rail", "access_mode": "read", "cap_code": "CAP-AP-02", "fallback_display": "-", "deny_behavior": "hide", "denied_background_requests": 0},
+      {"field_key": "nav_policies", "zone_id": "nav_rail", "access_mode": "read", "cap_code": "CAP-AP-13", "fallback_display": "-", "deny_behavior": "hide", "denied_background_requests": 0},
+      {"field_key": "nav_changelog", "zone_id": "nav_rail", "access_mode": "read", "cap_code": "CAP-AP-18", "fallback_display": "-", "deny_behavior": "hide", "denied_background_requests": 0},
+      {"field_key": "locale", "zone_id": "nav_rail", "access_mode": "write", "cap_code": "PUBLIC", "fallback_display": "-", "validation_rule": {"kind": "enum", "constraint": "en,zh-Hant"}},
+      {"field_key": "model_name", "zone_id": "page_content", "access_mode": "read", "cap_code": "CAP-AP-07", "fallback_display": "-", "deny_behavior": "hide", "denied_background_requests": 0},
+      {
+        "field_key": "model_draft",
+        "zone_id": "editor_drawer",
+        "access_mode": "write",
+        "cap_code": "CAP-AP-07",
+        "fallback_display": "-",
+        "deny_behavior": "disable",
+        "denied_background_requests": 0,
+        "validation_rule": {"kind": "length", "constraint": "1..64"},
+        "versioned": true,
+        "optimistic_lock_key": "revision"
+      },
+      {
+        "field_key": "schema_body",
+        "zone_id": "editor_drawer",
+        "access_mode": "write",
+        "cap_code": "CAP-AP-07",
+        "fallback_display": "-",
+        "deny_behavior": "disable",
+        "denied_background_requests": 0,
+        "validation_rule": {"kind": "required", "constraint": "non-empty schema"},
+        "versioned": true,
+        "optimistic_lock_key": "revision"
+      }
+    ]
+  },
+  "discrete_states": {
+    "zones": [
+      {
+        "zone_id": "top_bar",
+        "states": {
+          "loading": {"visible_elements": ["skeleton"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "empty": {"visible_elements": ["empty_note"], "has_manual_retry": false, "aria_live_mode": "polite", "primary_cta": {"label": "Load stores", "trigger_id": "load_stores", "required_cap": "CAP-AP-02"}},
+          "ready": {"visible_elements": ["collapse", "breadcrumb", "store_selector"], "has_manual_retry": false, "aria_live_mode": "off"},
+          "error_denied": {"visible_elements": ["denied_note"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "error_unavailable": {"visible_elements": ["down_note"], "has_manual_retry": true, "aria_live_mode": "assertive"}
+        }
+      },
+      {
+        "zone_id": "nav_rail",
+        "states": {
+          "loading": {"visible_elements": ["skeleton"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "empty": {
+            "visible_elements": ["empty_note"],
+            "has_manual_retry": false,
+            "aria_live_mode": "polite",
+            "primary_cta": {"label": "Restore session", "trigger_id": "restore_session", "required_cap": "CAP-SESSION-12"}
+          },
+          "ready": {"visible_elements": ["nav_users", "nav_authz", "nav_policies", "nav_changelog", "locale"], "has_manual_retry": false, "aria_live_mode": "off"},
+          "error_denied": {"visible_elements": ["denied_note"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "error_unavailable": {"visible_elements": ["down_note"], "has_manual_retry": true, "aria_live_mode": "assertive"}
+        }
+      },
+      {
+        "zone_id": "page_toolbar",
+        "states": {
+          "loading": {"visible_elements": ["skeleton"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "empty": {"visible_elements": ["empty_note"], "has_manual_retry": false, "aria_live_mode": "polite", "primary_cta": {"label": "New model", "trigger_id": "open_editor", "required_cap": "CAP-AP-07"}},
+          "ready": {"visible_elements": ["title", "new_model"], "has_manual_retry": false, "aria_live_mode": "off"},
+          "error_denied": {"visible_elements": ["denied_note"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "error_unavailable": {"visible_elements": ["down_note"], "has_manual_retry": true, "aria_live_mode": "assertive"}
+        }
+      },
+      {
+        "zone_id": "page_content",
+        "states": {
+          "loading": {"visible_elements": ["skeleton"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "empty": {
+            "visible_elements": ["empty_note"],
+            "has_manual_retry": false,
+            "aria_live_mode": "polite",
+            "primary_cta": {"label": "Create first model", "trigger_id": "open_editor", "required_cap": "CAP-AP-07"}
+          },
+          "ready": {"visible_elements": ["model_table", "next_page"], "has_manual_retry": false, "aria_live_mode": "off"},
+          "error_denied": {"visible_elements": ["denied_note"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "error_unavailable": {"visible_elements": ["down_note"], "has_manual_retry": true, "aria_live_mode": "assertive"}
+        }
+      },
+      {
+        "zone_id": "editor_drawer",
+        "states": {
+          "loading": {"visible_elements": ["skeleton"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "empty": {"visible_elements": ["empty_note"], "has_manual_retry": false, "aria_live_mode": "polite", "primary_cta": {"label": "Start draft", "trigger_id": "open_editor", "required_cap": "CAP-AP-07"}},
+          "ready": {"visible_elements": ["model_input", "schema_input", "save_model", "publish_schema", "deny_policy", "revoke_model", "close"], "has_manual_retry": false, "aria_live_mode": "off"},
+          "error_denied": {"visible_elements": ["denied_note"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "error_unavailable": {"visible_elements": ["down_note"], "has_manual_retry": true, "aria_live_mode": "assertive"}
+        }
+      },
+      {
+        "zone_id": "conflict_modal",
+        "states": {
+          "loading": {"visible_elements": ["skeleton"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "empty": {"visible_elements": ["empty_note"], "has_manual_retry": false, "aria_live_mode": "polite", "primary_cta": {"label": "Reload", "trigger_id": "load_stores", "required_cap": "CAP-AP-07"}},
+          "ready": {"visible_elements": ["conflict_note", "discard"], "has_manual_retry": false, "aria_live_mode": "off"},
+          "error_denied": {"visible_elements": ["denied_note"], "has_manual_retry": false, "aria_live_mode": "polite"},
+          "error_unavailable": {"visible_elements": ["down_note"], "has_manual_retry": true, "aria_live_mode": "assertive"}
+        }
+      }
+    ]
+  },
+  "transitions": {
+    "transitions": [
+      {"transition_id": "open_users", "trigger_id": "open_users", "event": "click", "condition": null, "guards": [], "actions": [{"kind": "navigate", "target": "/users"}], "next_state": "loading"},
+      {
+        "transition_id": "open_authz",
+        "trigger_id": "open_authz",
+        "event": "click",
+        "condition": null,
+        "guards": [],
+        "actions": [{"kind": "navigate", "target": "/authz/stores"}],
+        "next_state": "loading"
+      },
+      {
+        "transition_id": "open_policies",
+        "trigger_id": "open_policies",
+        "event": "click",
+        "condition": null,
+        "guards": [],
+        "actions": [{"kind": "navigate", "target": "/authz/policies"}],
+        "next_state": "loading"
+      },
+      {
+        "transition_id": "open_changelog",
+        "trigger_id": "open_changelog",
+        "event": "click",
+        "condition": null,
+        "guards": [],
+        "actions": [{"kind": "navigate", "target": "/authz/changelog"}],
+        "next_state": "loading"
+      },
+      {
+        "transition_id": "load_stores_empty",
+        "trigger_id": "load_stores",
+        "event": "click",
+        "condition": {"key": "storesEmpty", "equals": true},
+        "guards": [],
+        "actions": [{"kind": "show_notice", "target": "empty_note"}],
+        "next_state": "empty"
+      },
+      {
+        "transition_id": "load_stores",
+        "trigger_id": "load_stores",
+        "event": "click",
+        "condition": {"key": "storesEmpty", "equals": false},
+        "guards": [],
+        "actions": [{"kind": "reload", "target": "store_id"}],
+        "next_state": "ready"
+      },
+      {
+        "transition_id": "restore_session",
+        "trigger_id": "restore_session",
+        "event": "click",
+        "condition": null,
+        "guards": [],
+        "actions": [{"kind": "reload", "target": "session"}],
+        "next_state": "loading"
+      },
+      {
+        "transition_id": "open_editor",
+        "trigger_id": "open_editor",
+        "event": "click",
+        "condition": null,
+        "guards": [],
+        "actions": [{"kind": "open_overlay", "target": "editor_drawer"}],
+        "next_state": "unchanged"
+      },
+      {"transition_id": "next_page", "trigger_id": "next_page", "event": "click", "condition": null, "guards": [], "actions": [{"kind": "paginate", "target": "cursor"}], "next_state": "ready"},
+      {
+        "transition_id": "create_model",
+        "trigger_id": "create_model",
+        "event": "submit",
+        "condition": null,
+        "guards": ["singleflight_cooldown"],
+        "actions": [{"kind": "create", "target": "model"}],
+        "next_state": "ready"
+      },
+      {
+        "transition_id": "publish_schema",
+        "trigger_id": "publish_schema",
+        "event": "submit",
+        "condition": null,
+        "guards": ["impact_preview"],
+        "actions": [{"kind": "edit", "target": "model"}, {"kind": "change_schema", "target": "model"}],
+        "next_state": "ready"
+      },
+      {
+        "transition_id": "apply_deny",
+        "trigger_id": "apply_deny",
+        "event": "submit",
+        "condition": null,
+        "guards": ["self_lockout_simulate"],
+        "actions": [{"kind": "apply_deny_policy", "target": "policy"}],
+        "next_state": "ready"
+      },
+      {
+        "transition_id": "revoke_model",
+        "trigger_id": "revoke_model",
+        "event": "click",
+        "condition": null,
+        "guards": ["confirm_dialog"],
+        "actions": [{"kind": "revoke", "target": "model"}],
+        "next_state": "ready"
+      },
+      {
+        "transition_id": "conflict_revision",
+        "trigger_id": "publish_schema",
+        "event": "http_409",
+        "condition": {"key": "REVISION_CONFLICT", "equals": true},
+        "guards": [],
+        "actions": [{"kind": "open_overlay", "target": "conflict_modal"}],
+        "next_state": "unchanged"
+      },
+      {
+        "transition_id": "conflict_business",
+        "trigger_id": "publish_schema",
+        "event": "http_409",
+        "condition": {"key": "REVISION_CONFLICT", "equals": false},
+        "guards": [],
+        "actions": [{"kind": "show_notice", "target": "business_conflict"}],
+        "next_state": "unchanged"
+      },
+      {
+        "transition_id": "discard_draft",
+        "trigger_id": "discard_draft",
+        "event": "click",
+        "condition": null,
+        "guards": [],
+        "actions": [{"kind": "close_overlay", "target": "conflict_modal"}, {"kind": "reload", "target": "model"}],
+        "next_state": "loading"
+      },
+      {
+        "transition_id": "close_editor_dirty",
+        "trigger_id": "close_editor",
+        "event": "close_drawer",
+        "condition": {"key": "hasDirtyDraft", "equals": true},
+        "guards": ["confirm_dialog"],
+        "actions": [],
+        "next_state": "unchanged"
+      },
+      {
+        "transition_id": "close_editor_clean",
+        "trigger_id": "close_editor",
+        "event": "close_drawer",
+        "condition": {"key": "hasDirtyDraft", "equals": false},
+        "guards": [],
+        "actions": [{"kind": "close_overlay", "target": "editor_drawer"}],
+        "next_state": "unchanged"
+      },
+      {
+        "transition_id": "escape_editor_dirty",
+        "trigger_id": "escape_editor",
+        "event": "escape_key",
+        "condition": {"key": "hasDirtyDraft", "equals": true},
+        "guards": ["confirm_dialog"],
+        "actions": [],
+        "next_state": "unchanged"
+      },
+      {
+        "transition_id": "escape_editor_clean",
+        "trigger_id": "escape_editor",
+        "event": "escape_key",
+        "condition": {"key": "hasDirtyDraft", "equals": false},
+        "guards": [],
+        "actions": [{"kind": "close_overlay", "target": "editor_drawer"}],
+        "next_state": "unchanged"
+      },
+      {
+        "transition_id": "switch_store_dirty",
+        "trigger_id": "switch_store",
+        "event": "switch_store",
+        "condition": {"key": "hasDirtyDraft", "equals": true},
+        "guards": ["confirm_dialog"],
+        "actions": [],
+        "next_state": "unchanged"
+      },
+      {
+        "transition_id": "switch_store_clean",
+        "trigger_id": "switch_store",
+        "event": "switch_store",
+        "condition": {"key": "hasDirtyDraft", "equals": false},
+        "guards": [],
+        "actions": [{"kind": "reload", "target": "page_content"}],
+        "next_state": "loading"
+      }
+    ]
+  },
+  "navigation": {
+    "required_context": ["store_id"],
+    "url_search_params": [{"key": "cursor", "kind": "cursor", "reset_on_context_change": true}, {"key": "q", "kind": "filter", "reset_on_context_change": true}],
+    "cold_start_invariant": {"on_empty_context": "render_empty_in_place", "max_url_replaces": 0},
+    "outbound_shortcuts": [{"trigger_id": "create_model", "label": "Grant access in tuples", "target_route": "/authz/tuples", "required_cap": "CAP-AP-10"}]
+  }
+}
